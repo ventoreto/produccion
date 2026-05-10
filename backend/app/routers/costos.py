@@ -4,8 +4,16 @@ from datetime import date
 from typing import List, Optional
 from app import database, models
 from pydantic import BaseModel
+import re
 
 router = APIRouter(prefix="/api/costos", tags=["costos"])
+
+def get_unidades_por_paquete(presentacion: str) -> int:
+    """Extrae el primer número de la presentación (ej: '12 unidades' o '12' -> 12)"""
+    match = re.search(r'(\d+)', presentacion)
+    if match:
+        return int(match.group(1))
+    return 1
 
 class CalculoCostoResponse(BaseModel):
     producto_id: int
@@ -39,8 +47,12 @@ def calcular_costo(producto_id: int, cantidad: int, db: Session = Depends(databa
     if not formula:
         raise HTTPException(status_code=404, detail="Fórmula no encontrada")
     
+    # Calcular unidades totales según presentación
+    unidades_por_paquete = get_unidades_por_paquete(producto.presentacion)
+    unidades_totales = cantidad * unidades_por_paquete
+    
     # Calcular peso total a producir (en kg)
-    peso_total_gramos = cantidad * producto.peso_unitario_g
+    peso_total_gramos = unidades_totales * producto.peso_unitario_g
     peso_total_kg = peso_total_gramos / 1000
     
     # Factor de escala: cuántas veces la fórmula necesitamos
@@ -98,7 +110,9 @@ def guardar_costo(
     if not formula:
         raise HTTPException(status_code=404, detail="Fórmula no encontrada")
     
-    peso_total_gramos = cantidad_producida * producto.peso_unitario_g
+    unidades_por_paquete = get_unidades_por_paquete(producto.presentacion)
+    unidades_totales = cantidad_producida * unidades_por_paquete
+    peso_total_gramos = unidades_totales * producto.peso_unitario_g
     peso_total_kg = peso_total_gramos / 1000
     factor_escala = peso_total_kg / formula.rendimiento_masa_kg
     

@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.routers import ingredientes, formulas, productos, costos, auth, produccion,dashboard,reportes
+from app.routers import ingredientes, formulas, productos, costos, auth, produccion,dashboard,reportes,inventario
 
 app = FastAPI(title="Panificadora Costos API", version="1.0.0")
 
@@ -20,6 +20,7 @@ app.include_router(costos.router)
 app.include_router(produccion.router)
 app.include_router(dashboard.router)
 app.include_router(reportes.router)
+app.include_router(inventario.router)
 
 @app.get("/")
 def root():

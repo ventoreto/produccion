@@ -41,6 +41,7 @@ class FormulaBase(BaseModel):
     nombre: str
     descripcion: Optional[str] = None
     rendimiento_masa_kg: float
+    capacidad_kg_por_batch: float = 70   # <-- NUEVO CAMPO
 
 class FormulaCreate(FormulaBase):
     ingredientes: List[FormulaIngredienteCreate]
@@ -62,7 +63,7 @@ class ProductoBase(BaseModel):
     presentacion: str
     peso_unitario_g: float
     formula_id: int
-    unidades_por_bandeja: int = 1  # NUEVO
+    unidades_por_bandeja: int = 1
 
 class ProductoCreate(ProductoBase):
     pass

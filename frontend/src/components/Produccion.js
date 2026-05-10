@@ -22,19 +22,6 @@ const Produccion = () => {
     fetchProductos();
   }, []);
 
-  // Función mejorada para extraer el mensaje de error del backend
-  const getErrorMessage = (err) => {
-    if (err.response?.data?.detail) {
-      // El detail puede ser string o array de errores
-      const detail = err.response.data.detail;
-      if (typeof detail === 'string') return detail;
-      if (Array.isArray(detail)) return detail.map(e => e.msg).join(', ');
-      return JSON.stringify(detail);
-    }
-    if (err.message) return err.message;
-    return 'Error desconocido';
-  };
-
   const handleCalcular = async () => {
     if (!selectedProducto || cantidad < 1) {
       setMensaje('Seleccione producto y cantidad válida');
@@ -46,9 +33,8 @@ const Produccion = () => {
       setNecesidades(response.data);
       setMensaje('Necesidades calculadas');
     } catch (err) {
-      const errorMsg = getErrorMessage(err);
-      setMensaje(`Error al calcular: ${errorMsg}`);
       console.error(err);
+      setMensaje(err.response?.data?.detail || 'Error al calcular');
     } finally {
       setCargando(false);
     }
@@ -66,9 +52,8 @@ const Produccion = () => {
       setNecesidades(null);
       setMensaje(`Orden ${response.data.numero_orden} creada (${response.data.estado})`);
     } catch (err) {
-      const errorMsg = getErrorMessage(err);
-      setMensaje(`Error al crear orden: ${errorMsg}`);
       console.error(err);
+      setMensaje(err.response?.data?.detail || 'Error al crear orden');
     } finally {
       setCargando(false);
     }
@@ -82,7 +67,7 @@ const Produccion = () => {
       setOrdenActual({ ...ordenActual, estado: response.data.estado });
       setMensaje(`Orden ${ordenActual.numero_orden} → ${response.data.estado}`);
     } catch (err) {
-      setMensaje(`Error: ${getErrorMessage(err)}`);
+      setMensaje(`Error: ${err.response?.data?.detail || err.message}`);
     } finally {
       setCargando(false);
     }
@@ -95,7 +80,7 @@ const Produccion = () => {
       await produccionAPI.consumirInventario(ordenActual.id);
       setMensaje(`Inventario consumido para orden ${ordenActual.numero_orden}`);
     } catch (err) {
-      setMensaje(`Error: ${getErrorMessage(err)}`);
+      setMensaje(`Error: ${err.response?.data?.detail || err.message}`);
     } finally {
       setCargando(false);
     }
@@ -109,7 +94,7 @@ const Produccion = () => {
       setOrdenActual({ ...ordenActual, estado: response.data.estado });
       setMensaje(`Orden ${ordenActual.numero_orden} completada ✅`);
     } catch (err) {
-      setMensaje(`Error: ${getErrorMessage(err)}`);
+      setMensaje(`Error: ${err.response?.data?.detail || err.message}`);
     } finally {
       setCargando(false);
     }
@@ -117,7 +102,8 @@ const Produccion = () => {
 
   return (
     <div style={{ padding: '20px', maxWidth: '800px', margin: '0 auto' }}>
-      <h2>Producción</h2>
+      <h2>🏭 Producción</h2>
+
       <div style={{ marginBottom: '20px', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
         <div>
           <label>Producto: </label>
@@ -138,7 +124,17 @@ const Produccion = () => {
 
       {necesidades && (
         <div style={{ border: '1px solid #ccc', padding: '15px', marginBottom: '20px' }}>
-          <h3>Necesidades</h3>
+          <h3>📊 Necesidades calculadas</h3>
+          
+          {/* AQUÍ ESTÁ LA MASA TOTAL - ES LO NUEVO */}
+          <p style={{ fontSize: '18px', fontWeight: 'bold', backgroundColor: '#e0e0e0', padding: '10px', borderRadius: '5px' }}>
+            🥖 MASA TOTAL (suma de todos los ingredientes): <span style={{ color: '#2c7a2c' }}>{necesidades.peso_total_kg} kg</span>
+          </p>
+          
+          <p><strong>🎯 Batches estimados:</strong> {necesidades.batches_estimados}</p>
+          <p><strong>✅ ¿Puede producir?</strong> {necesidades.puede_producir ? '✅ Sí' : '❌ No'}</p>
+          
+          <h4>📋 Lista de ingredientes:</h4>
           <ul>
             {necesidades.ingredientes?.map(ing => (
               <li key={ing.ingrediente_id}>
@@ -147,14 +143,14 @@ const Produccion = () => {
               </li>
             ))}
           </ul>
-          <p><strong>¿Puede producir?</strong> {necesidades.puede_producir ? '✅ Sí' : '❌ No'}</p>
+          
           <p><strong>{necesidades.mensaje}</strong></p>
         </div>
       )}
 
       {ordenActual && (
         <div style={{ border: '1px solid green', padding: '15px', marginTop: '20px' }}>
-          <h3>Orden: {ordenActual.numero_orden}</h3>
+          <h3>📦 Orden actual: {ordenActual.numero_orden}</h3>
           <p>Estado: <strong>{ordenActual.estado}</strong></p>
           <p>Costo estimado: ${ordenActual.costo_estimado}</p>
           <div style={{ display: 'flex', gap: '10px' }}>

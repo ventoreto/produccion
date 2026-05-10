@@ -9,6 +9,7 @@ import HistorialCostos from './components/HistorialCostos';
 import Produccion from './components/Produccion';
 import Dashboard from './components/Dashboard';
 import TableroKanban from './components/TableroKanban';
+import GestionOrdenes from './components/GentionOrdenes';
 import ReportesProduccion from './components/ReportesProduccion';
 import './App.css';
 
@@ -95,6 +96,7 @@ function App() {
         <button onClick={() => setActiveTab('historial')} style={{ padding: '10px 20px', backgroundColor: activeTab === 'historial' ? '#795548' : '#ddd', color: activeTab === 'historial' ? 'white' : '#333', border: 'none', borderRadius: '5px', cursor: 'pointer' }}>📜 Historial</button>
         <button onClick={() => setActiveTab('produccion')} style={{ padding: '10px 20px', backgroundColor: activeTab === 'produccion' ? '#E91E63' : '#ddd', color: activeTab === 'produccion' ? 'white' : '#333', border: 'none', borderRadius: '5px', cursor: 'pointer' }}>🏭 Producción</button>
         <button onClick={() => setActiveTab('reportes')} style={{ padding: '10px 20px', backgroundColor: activeTab === 'reportes' ? '#009688' : '#ddd', color: activeTab === 'reportes' ? 'white' : '#333', border: 'none', borderRadius: '5px', cursor: 'pointer' }}>📄 Reportes</button>
+        <button onClick={() => setActiveTab('ordenes')} style={{ padding: '10px 20px', backgroundColor: activeTab === 'ordenes' ? '#3F51B5' : '#ddd', color: activeTab === 'ordenes' ? 'white' : '#333', border: 'none', borderRadius: '5px', cursor: 'pointer' }}>📋 Órdenes</button>
       </div>
       
       <main>
@@ -107,6 +109,7 @@ function App() {
         {activeTab === 'historial' && <HistorialCostos />}
         {activeTab === 'produccion' && <Produccion />}
         {activeTab === 'reportes' && <ReportesProduccion />}
+        {activeTab === 'ordenes' && <GestionOrdenes />}
       </main>
     </div>
   );

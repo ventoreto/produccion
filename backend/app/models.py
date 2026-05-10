@@ -3,7 +3,10 @@ from sqlalchemy.orm import relationship
 from app.database import Base
 from datetime import datetime
 
-# ========== MODELOS EXISTENTES ==========
+# ============================================
+# MODELOS BASE (ingredientes, formulas, productos)
+# ============================================
+
 class Ingrediente(Base):
     __tablename__ = "ingredientes"
     id = Column(Integer, primary_key=True, index=True)
@@ -35,7 +38,7 @@ class Producto(Base):
     __tablename__ = "productos"
     id = Column(Integer, primary_key=True, index=True)
     nombre = Column(String(100), nullable=False)
-    presentacion = Column(String(50), nullable=False)
+    presentacion = Column(String(50), nullable=False)       # ej: "12 unidades"
     peso_unitario_g = Column(Float, nullable=False)
     formula_id = Column(Integer, ForeignKey("formulas.id"))
     unidades_por_bandeja = Column(Integer, default=1)
@@ -63,7 +66,10 @@ class Usuario(Base):
     activo = Column(Boolean, default=True)
     created_at = Column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP'))
 
-# ========== MODELOS DE INVENTARIO ==========
+# ============================================
+# MODELOS DE INVENTARIO DE INGREDIENTES
+# ============================================
+
 class TipoMovimiento(Base):
     __tablename__ = "tipos_movimiento"
     id = Column(Integer, primary_key=True, index=True)
@@ -81,7 +87,7 @@ class Inventario(Base):
     id = Column(Integer, primary_key=True, index=True)
     ingrediente_id = Column(Integer, ForeignKey("ingredientes.id"), unique=True)
     stock_actual = Column(Float, nullable=False, default=0)
-    stock_minimo = Column(Float, nullable=True) 
+    stock_minimo = Column(Float, nullable=True)
     stock_maximo = Column(Float, nullable=True)
     almacen_id = Column(Integer, ForeignKey("almacenes.id"))
     fecha_vencimiento = Column(TIMESTAMP)
@@ -106,65 +112,68 @@ class MovimientoInventario(Base):
     tipo_movimiento = relationship("TipoMovimiento")
     usuario = relationship("Usuario")
 
-# ========== MODELOS DE PRODUCCIÓN (BATCHES) ==========
+# ============================================
+# MODELOS DE PRODUCCIÓN CON MÚLTIPLES PRODUCTOS POR BATCH
+# ============================================
+
 class OrdenProduccion(Base):
     __tablename__ = "ordenes_produccion"
     id = Column(Integer, primary_key=True, index=True)
-    numero_orden = Column(String(50), nullable=True)
     numero_orden_int = Column(Integer, unique=True, index=True, server_default=text("nextval('ordenes_produccion_numero_seq')"))
-    producto_id = Column(Integer, ForeignKey("productos.id"))
-    cantidad_planificada = Column(Integer, nullable=False)
-    estado = Column(String(50), default="pendiente")
     fecha_planificada = Column(Date, nullable=False)
     fecha_inicio = Column(DateTime, nullable=True)
     fecha_fin = Column(DateTime, nullable=True)
-    costo_total_produccion = Column(Float, default=0)
+    estado = Column(String(20), default="pendiente")
     usuario_creacion_id = Column(Integer, ForeignKey("usuarios.id"))
     observaciones = Column(Text, default="")
-    total_batches = Column(Integer, default=0)
+    costo_total_produccion = Column(Float, default=0)
     created_at = Column(DateTime, default=datetime.now)
-
-    producto = relationship("Producto")
-    usuario_creacion = relationship("Usuario", foreign_keys=[usuario_creacion_id])
-    detalles = relationship("OrdenDetalle", back_populates="orden", cascade="all, delete-orphan")
+    usuario_creacion = relationship("Usuario")
     batches = relationship("BatchProduccion", back_populates="orden", cascade="all, delete-orphan")
-
-class OrdenDetalle(Base):
-    __tablename__ = "ordenes_detalle"
-    id = Column(Integer, primary_key=True, index=True)
-    orden_id = Column(Integer, ForeignKey("ordenes_produccion.id", ondelete="CASCADE"))
-    ingrediente_id = Column(Integer, ForeignKey("ingredientes.id"))
-    cantidad_requerida = Column(Float, nullable=False)
-    cantidad_utilizada = Column(Float, default=0)
-    costo_unitario = Column(Float)
-    costo_total = Column(Float)
-    orden = relationship("OrdenProduccion", back_populates="detalles")
-    ingrediente = relationship("Ingrediente")
 
 class BatchProduccion(Base):
     __tablename__ = "batches_produccion"
     id = Column(Integer, primary_key=True, index=True)
     orden_id = Column(Integer, ForeignKey("ordenes_produccion.id", ondelete="CASCADE"))
     numero_batch = Column(Integer, nullable=False)
-    bandejas = Column(Integer, nullable=True)
-    unidades_formadas = Column(Integer, nullable=True)
-    unidades_defectuosas = Column(Integer, default=0)
-    merma_unidades = Column(Integer, default=0)
-    unidades_buenas = Column(Integer, nullable=True)
-    paquetes_buenos = Column(Integer, nullable=True)
-    lote = Column(String(50), nullable=True)
+    masa_total_kg = Column(Float, nullable=False)          # masa real de este batch (kg)
     etapa = Column(String(50), default="pesando_miscelaneos")
     estado = Column(String(20), default="en_proceso")
     fecha_inicio = Column(DateTime, nullable=True)
     fecha_fin = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.now)
+    formula_id = Column(Integer, ForeignKey("formulas.id"), nullable=True) 
     orden = relationship("OrdenProduccion", back_populates="batches")
+    planes = relationship("BatchPlan", back_populates="batch", cascade="all, delete-orphan")
     eventos = relationship("EventoProduccion", back_populates="batch", cascade="all, delete-orphan")
+
+class BatchPlan(Base):
+    __tablename__ = "batch_planes"
+    __table_args__ = (UniqueConstraint('batch_id', 'producto_id', name='unique_batch_producto'),)
+    id = Column(Integer, primary_key=True, index=True)
+    batch_id = Column(Integer, ForeignKey("batches_produccion.id", ondelete="CASCADE"))
+    producto_id = Column(Integer, ForeignKey("productos.id"))
+    masa_asignada_kg = Column(Float, nullable=False)        # kg de masa destinados a este producto
+    unidades_por_bandeja = Column(Integer, nullable=True)   # anulación opcional
+    peso_unitario_g = Column(Integer, nullable=True)
+    presentacion = Column(String(50), nullable=True)
+    bandejas_registradas = Column(Integer, nullable=True)
+    unidades_formadas = Column(Integer, nullable=True)
+    unidades_defectuosas = Column(Integer, default=0)
+    unidades_buenas = Column(Integer, nullable=True)
+    paquetes_buenos = Column(Integer, nullable=True)
+    lote = Column(String(50), nullable=True)
+    estado = Column(String(20), default="pendiente")
+    created_at = Column(DateTime, default=datetime.now)
+    batch = relationship("BatchProduccion", back_populates="planes")
+    producto = relationship("Producto")
+    eventos = relationship("EventoProduccion", back_populates="plan", cascade="all, delete-orphan")
 
 class EventoProduccion(Base):
     __tablename__ = "eventos_produccion"
     id = Column(Integer, primary_key=True, index=True)
     batch_id = Column(Integer, ForeignKey("batches_produccion.id", ondelete="CASCADE"))
+    plan_id = Column(Integer, ForeignKey("batch_planes.id", ondelete="CASCADE"), nullable=True)
     etapa = Column(String(50), nullable=False)
     tipo = Column(String(30), nullable=False)
     ingrediente_id = Column(Integer, ForeignKey("ingredientes.id"), nullable=True)
@@ -173,9 +182,26 @@ class EventoProduccion(Base):
     descripcion = Column(Text)
     created_at = Column(DateTime, default=datetime.now)
     batch = relationship("BatchProduccion", back_populates="eventos")
+    plan = relationship("BatchPlan", back_populates="eventos")
     ingrediente = relationship("Ingrediente")
 
-# ========== OTROS MODELOS AUXILIARES ==========
+class InventarioProducto(Base):
+    __tablename__ = "inventario_productos"
+    id = Column(Integer, primary_key=True, index=True)
+    producto_id = Column(Integer, ForeignKey("productos.id"))
+    lote = Column(String(50), nullable=False)
+    stock_actual = Column(Integer, nullable=False, default=0)
+    stock_minimo = Column(Integer, default=0)
+    fecha_produccion = Column(TIMESTAMP, default=datetime.now)
+    fecha_vencimiento = Column(TIMESTAMP)
+    ultima_actualizacion = Column(TIMESTAMP, default=datetime.now)
+    __table_args__ = (UniqueConstraint('producto_id', 'lote', name='uq_producto_lote'),)
+    producto = relationship("Producto")
+
+# ============================================
+# MODELOS AUXILIARES (almacenes, compras, mermas, operadores, etc.)
+# ============================================
+
 class Almacen(Base):
     __tablename__ = "almacenes"
     id = Column(Integer, primary_key=True, index=True)
@@ -209,36 +235,20 @@ class Merma(Base):
     usuario_id = Column(Integer, ForeignKey("usuarios.id"))
     created_at = Column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP'))
 
-class InventarioProducto(Base):
-    __tablename__ = "inventario_productos"
-    id = Column(Integer, primary_key=True, index=True)
-    producto_id = Column(Integer, ForeignKey("productos.id"))
-    lote = Column(String(50), nullable=False)
-    stock_actual = Column(Integer, nullable=False, default=0)
-    stock_minimo = Column(Integer, default=0)
-    fecha_produccion = Column(TIMESTAMP, default=datetime.now)
-    fecha_vencimiento = Column(TIMESTAMP)
-    ultima_actualizacion = Column(TIMESTAMP, default=datetime.now)
-    created_at = Column(TIMESTAMP, default=datetime.now)
-    __table_args__ = (UniqueConstraint('producto_id', 'lote', name='uq_producto_lote'),)
-    producto = relationship("Producto")
-
 class ProduccionDiaria(Base):
     __tablename__ = "produccion_diaria"
     id = Column(Integer, primary_key=True, index=True)
-    fecha = Column(TIMESTAMP, nullable=False)
-    orden_id = Column(Integer, ForeignKey("ordenes_produccion.id"))
-    producto_id = Column(Integer, ForeignKey("productos.id"))
-    cantidad_producida = Column(Integer, nullable=False)
+    fecha = Column(Date, nullable=False)
+    batch_id = Column(Integer, ForeignKey("batches_produccion.id"))
+    plan_id = Column(Integer, ForeignKey("batch_planes.id"))
+    cantidad_producida = Column(Integer)
     cantidad_defectuosa = Column(Integer, default=0)
     tiempo_inicio = Column(TIMESTAMP)
     tiempo_fin = Column(TIMESTAMP)
-    operador_id = Column(Integer, ForeignKey("operadores.id"))
     observaciones = Column(String)
     created_at = Column(TIMESTAMP, server_default=text('CURRENT_TIMESTAMP'))
-    orden = relationship("OrdenProduccion")
-    producto = relationship("Producto")
-    operador = relationship("Operador")
+    batch = relationship("BatchProduccion")
+    plan = relationship("BatchPlan")
 
 class Operador(Base):
     __tablename__ = "operadores"

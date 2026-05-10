@@ -155,7 +155,7 @@ const FormulasList = () => {
             placeholder="Capacidad kg por batch"
             value={formData.capacidad_kg_por_batch}
             onChange={handleInputChange}
-            step="0.1"
+            step="0.01"
             required
           />
         </div>
@@ -183,7 +183,7 @@ const FormulasList = () => {
                 <th style={{ padding: '8px', textAlign: 'left' }}>Ingrediente</th>
                 <th style={{ padding: '8px', textAlign: 'right' }}>Cantidad (kg)</th>
                 <th style={{ padding: '8px', textAlign: 'center' }}>Acciones</th>
-               </tr>
+              </tr>
             </thead>
             <tbody>
               {formData.ingredientes.map((ing, idx) => (
@@ -212,7 +212,7 @@ const FormulasList = () => {
             <th style={{ padding: '8px', textAlign: 'right' }}>Capacidad batch (kg)</th>
             <th style={{ padding: '8px', textAlign: 'left' }}>Ingredientes</th>
             <th style={{ padding: '8px', textAlign: 'center' }}>Acciones</th>
-           </tr>
+          </tr>
         </thead>
         <tbody>
           {formulas.map(f => (
@@ -224,12 +224,12 @@ const FormulasList = () => {
               <td style={{ padding: '8px', textAlign: 'right' }}>{f.capacidad_kg_por_batch || 70}</td>
               <td style={{ padding: '8px' }}>
                 {f.ingredientes?.map(i => `${i.ingrediente.nombre}: ${i.cantidad} kg`).join(', ')}
-               </td>
+              </td>
               <td style={{ padding: '8px', textAlign: 'center' }}>
                 <button onClick={() => handleEdit(f)} style={{ marginRight: '5px' }}>Editar</button>
                 <button onClick={() => handleDelete(f.id)}>Eliminar</button>
-               </td>
-             </tr>
+              </td>
+            </tr>
           ))}
         </tbody>
       </table>
@@ -237,4 +237,4 @@ const FormulasList = () => {
   );
 };
 
-export default FormulasList;  
+export default FormulasList;

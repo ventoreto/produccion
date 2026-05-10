@@ -43,44 +43,44 @@ def create_formula(db: Session, formula: schemas.FormulaCreate):
     db_formula = models.Formula(
         nombre=formula.nombre,
         descripcion=formula.descripcion,
-        rendimiento_masa_kg=formula.rendimiento_masa_kg
+        rendimiento_masa_kg=formula.rendimiento_masa_kg,
+        capacidad_kg_por_batch=formula.capacidad_kg_por_batch   # <-- NUEVO
     )
     db.add(db_formula)
     db.commit()
     db.refresh(db_formula)
     
+    # Agregar ingredientes
     for ing in formula.ingredientes:
-        db_formula_ing = models.FormulaIngrediente(
+        db_ingrediente = models.FormulaIngrediente(
             formula_id=db_formula.id,
             ingrediente_id=ing.ingrediente_id,
             cantidad=ing.cantidad
         )
-        db.add(db_formula_ing)
+        db.add(db_ingrediente)
     db.commit()
     db.refresh(db_formula)
     return db_formula
 
-def update_formula(db: Session, formula_id: int, formula: schemas.FormulaCreate):
-    db_formula = get_formula(db, formula_id)
+def update_formula(db: Session, formula_id: int, formula: schemas.FormulaUpdate):
+    db_formula = db.query(models.Formula).filter(models.Formula.id == formula_id).first()
     if not db_formula:
         return None
     
-    # Actualizar datos básicos
     db_formula.nombre = formula.nombre
     db_formula.descripcion = formula.descripcion
     db_formula.rendimiento_masa_kg = formula.rendimiento_masa_kg
+    db_formula.capacidad_kg_por_batch = formula.capacidad_kg_por_batch   # <-- NUEVO
     
-    # Eliminar ingredientes antiguos
+    # Reemplazar ingredientes
     db.query(models.FormulaIngrediente).filter(models.FormulaIngrediente.formula_id == formula_id).delete()
-    
-    # Agregar nuevos ingredientes
     for ing in formula.ingredientes:
-        db_formula_ing = models.FormulaIngrediente(
+        db_ingrediente = models.FormulaIngrediente(
             formula_id=db_formula.id,
             ingrediente_id=ing.ingrediente_id,
             cantidad=ing.cantidad
         )
-        db.add(db_formula_ing)
+        db.add(db_ingrediente)
     
     db.commit()
     db.refresh(db_formula)
